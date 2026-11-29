@@ -3,11 +3,10 @@
   "use strict";
 
   const EXT = /\.(mp4|webm|ogg|ogv|m4v|mov|mkv)$/i;
-  const EMOJIS = ["🦁", "🐼", "🦄", "🐸", "🐙", "🦖", "🐳", "🐝", "🦊", "🐧", "🐨", "🚀", "🌈", "🍉", "🎈", "🧸", "🐠", "🦋"];
+  const EMOJIS = ["🦁", "🐼", "🐪", "🐸", "🐢", "🐳", "🐝", "🦊", "🐧", "🐨", "🚀", "🌙", "⭐", "🍉", "🌴", "🧸", "🐠", "🦋", "🕌", "📖"];
   const COLORS = [
-    ["#ff9a9e", "#fecfef"], ["#a1c4fd", "#c2e9fb"], ["#ffecd2", "#fcb69f"], ["#84fab0", "#8fd3f4"],
-    ["#fbc2eb", "#a6c1ee"], ["#fddb92", "#d1fdff"], ["#f6d365", "#fda085"], ["#d4fc79", "#96e6a1"],
-    ["#e0c3fc", "#8ec5fc"], ["#ffd1ff", "#fad0c4"]
+    ["#0f6b5c", "#1f8f78"], ["#1d4e6b", "#2f7a9e"], ["#c9a24a", "#e6c877"], ["#7a2e3a", "#a8475a"],
+    ["#2c3e66", "#4a5f94"], ["#3d7a4f", "#64a46f"], ["#b9783f", "#dca368"], ["#1a5c63", "#38898f"]
   ];
 
   const $ = (id) => document.getElementById(id);
