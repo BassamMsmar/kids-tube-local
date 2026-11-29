@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تلفاز المرح</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app/style.css">
+</head>
+<body>
+
+<div class="sky" aria-hidden="true">
+  <span>⭐</span><span>☁️</span><span>🎈</span><span>✨</span><span>🌈</span><span>☁️</span><span>⭐</span><span>🎈</span>
+</div>
+
+<header class="topbar">
+  <a class="logo" href="#" title="الرئيسية">
+    <span class="logo-tv">📺</span>
+    <span class="logo-text">تلفاز <b>المرح</b></span>
+  </a>
+  <div class="search">
+    <span>🔍</span>
+    <input id="search" type="search" placeholder="ابحث عن فيديو..." autocomplete="off">
+  </div>
+  <button id="btnRandom" class="btn btn-big btn-rainbow" title="شغّل فيديوهات عشوائية بلا توقف">🎲 <span>شغّل عشوائي</span></button>
+</header>
+
+<!-- الصفحة الرئيسية -->
+<main id="home">
+  <nav id="chips" class="chips"></nav>
+  <section id="grid" class="grid"></section>
+
+  <section id="empty" class="empty hidden">
+    <div class="empty-emoji">🐻📂</div>
+    <h2>لم أجد فيديوهات بعد!</h2>
+    <p>ضع الفيديوهات داخل مجلد <b>video</b> ثم شغّل الملف <b>Start-Kids-TV.bat</b>.</p>
+    <p>أو اختر مجلد الفيديو مباشرة من هنا:</p>
+    <label class="btn btn-big btn-rainbow">
+      📁 اختر مجلد الفيديو
+      <input id="folderPick" type="file" webkitdirectory directory multiple hidden>
+    </label>
+  </section>
+</main>
+
+<!-- صفحة المشغّل -->
+<section id="player" class="player hidden">
+  <div class="player-main">
+    <div class="screen">
+      <video id="video" controls playsinline></video>
+      <div id="nextOverlay" class="next-overlay hidden">
+        <div class="next-box">
+          <div class="next-label">الفيديو التالي بعد <b id="countdown">5</b></div>
+          <canvas id="nextThumb" width="320" height="180"></canvas>
+          <div id="nextTitle" class="next-title"></div>
+          <div class="next-actions">
+            <button id="btnNextNow" class="btn btn-green">▶️ شغّل الآن</button>
+            <button id="btnNextCancel" class="btn btn-gray">✋ إلغاء</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h1 id="nowTitle" class="now-title"></h1>
+    <div class="actions">
+      <button id="btnHome" class="btn btn-blue">🏠 الرئيسية</button>
+      <button id="btnNext" class="btn btn-green">⏭️ التالي</button>
+      <button id="btnShuffle" class="btn btn-purple">🔀 عشوائي: <b>يعمل</b></button>
+      <button id="btnLoop" class="btn btn-orange">🔁 تكرار: <b>لا</b></button>
+      <button id="btnFav" class="btn btn-pink">🤍 أحبه</button>
+      <button id="btnFull" class="btn btn-yellow">⛶ شاشة كاملة</button>
+    </div>
+  </div>
+  <aside class="upnext">
+    <h3>🍭 فيديوهات أخرى</h3>
+    <div id="upnext"></div>
+  </aside>
+</section>
+
+<script src="videos.js" charset="utf-8"></script>
+<script src="app/app.js" charset="utf-8"></script>
+</body>
+</html>
