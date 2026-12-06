@@ -15,10 +15,20 @@ $items = @(
     }
 )
 
+# Channel logos: an image named logo/cover/channel inside each channel folder
+$logos = [ordered]@{}
+Get-ChildItem -LiteralPath $base -Directory | ForEach-Object {
+  $img = Get-ChildItem -LiteralPath $_.FullName -File |
+    Where-Object { $_.Name -match '^(logo|cover|channel|\u0634\u0639\u0627\u0631)\.(png|jpe?g|webp|gif)$' } | Select-Object -First 1
+  if ($img) { $logos[$_.Name] = $_.Name + '/' + $img.Name }
+}
+
 $json = ConvertTo-Json -InputObject $items -Compress
 if (-not $json) { $json = '[]' }
+$logoJson = ConvertTo-Json -InputObject $logos -Compress
+if (-not $logoJson) { $logoJson = '{}' }
 $out = Join-Path $root 'videos.js'
-[IO.File]::WriteAllText($out, "window.VIDEOS = $json;", (New-Object System.Text.UTF8Encoding $false))
+[IO.File]::WriteAllText($out, "window.VIDEOS = $json;`nwindow.CHANNEL_LOGOS = $logoJson;", (New-Object System.Text.UTF8Encoding $false))
 Write-Host ("Found " + $items.Count + " videos.")
 
 Start-Process -FilePath (Join-Path $root 'index.html')

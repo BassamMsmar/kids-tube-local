@@ -11,12 +11,13 @@
 
   const $ = (id) => document.getElementById(id);
   const els = {
-    grid: $("grid"), chips: $("chips"), empty: $("empty"), home: $("home"), player: $("player"),
+    grid: $("grid"), channels: $("channels"), channelHead: $("channelHead"), empty: $("empty"), home: $("home"), player: $("player"),
     video: $("video"), nowTitle: $("nowTitle"), upnext: $("upnext"), search: $("search"),
     btnRandom: $("btnRandom"), btnHome: $("btnHome"), btnNext: $("btnNext"), btnShuffle: $("btnShuffle"),
     btnLoop: $("btnLoop"), btnFav: $("btnFav"), btnFull: $("btnFull"), folderPick: $("folderPick"),
     nextOverlay: $("nextOverlay"), countdown: $("countdown"), nextThumb: $("nextThumb"), nextTitle: $("nextTitle"),
-    btnNextNow: $("btnNextNow"), btnNextCancel: $("btnNextCancel")
+    btnNextNow: $("btnNextNow"), btnNextCancel: $("btnNextCancel"),
+    btnPick: $("btnPick"), btnFolder: $("btnFolder"), btnResume: $("btnResume"), pickBox: $("pickBox"), resumeBox: $("resumeBox")
   };
 
   let videos = [];
@@ -27,6 +28,9 @@
   let queue = [];
   let nextId = null;
   let countdownTimer = null;
+  let logos = {}; // اسم القناة -> صورة الشعار
+  const ROOT_CHANNEL = "منوعات";
+  const LOGO = /^(logo|cover|channel|شعار)\.(png|jpe?g|webp|gif)$/i;
 
   /* ---------- تخزين بسيط ---------- */
   const store = {
@@ -58,39 +62,105 @@
     const file = parts.pop();
     const h = hash(relPath);
     return {
-      id: i, key: relPath, title: prettyTitle(file), folder: parts.join(" / "), src,
+      id: i, key: relPath, title: prettyTitle(file), folder: parts.join(" / "), channel: parts[0] || ROOT_CHANNEL, src,
       emoji: EMOJIS[h % EMOJIS.length], colors: COLORS[h % COLORS.length], duration: null,
       thumbs: [] // canvases waiting for a frame
     };
   }
 
   /* ---------- تحميل القائمة ---------- */
-  function loadFromList(list) {
+  const enc = (path) => "video/" + path.split("/").map(encodeURIComponent).join("/");
+  function loadFromList(list, logoMap) {
+    logos = {};
+    Object.keys(logoMap || {}).forEach((ch) => { logos[ch] = enc(logoMap[ch]); });
     videos = list
       .filter((it) => it && it.path && EXT.test(it.path))
-      .map((it, i) => makeVideo(i, it.path, "video/" + it.path.split("/").map(encodeURIComponent).join("/")));
+      .map((it, i) => makeVideo(i, it.path, enc(it.path)));
+    start();
+  }
+  function setFromFiles(entries) { // entries: [{rel, file}]
+    logos = {};
+    entries.forEach((e) => {
+      const parts = e.rel.split("/");
+      if (parts.length === 2 && LOGO.test(parts[1])) logos[parts[0]] = URL.createObjectURL(e.file);
+    });
+    const vids = entries.filter((e) => EXT.test(e.rel)).sort((a, b) => a.rel.localeCompare(b.rel, "ar"));
+    videos = vids.map((e, i) => makeVideo(i, e.rel, URL.createObjectURL(e.file)));
     start();
   }
   function loadFromFiles(fileList) {
-    const files = Array.from(fileList).filter((f) => EXT.test(f.name));
-    files.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, "ar"));
-    videos = files.map((f, i) => {
+    setFromFiles(Array.from(fileList).map((f) => ({
       // نحذف اسم المجلد الأول (مثل video/) من المسار
-      const rel = (f.webkitRelativePath || f.name).split("/").slice(1).join("/") || f.name;
-      return makeVideo(i, rel, URL.createObjectURL(f));
-    });
-    start();
+      rel: (f.webkitRelativePath || f.name).split("/").slice(1).join("/") || f.name, file: f
+    })));
+  }
+  async function loadFromHandle(dir) {
+    const out = [];
+    async function walk(h, prefix, depth) {
+      for await (const [name, entry] of h.entries()) {
+        if (entry.kind === "directory") { if (depth < 6) await walk(entry, prefix + name + "/", depth + 1); }
+        else if (EXT.test(name) || LOGO.test(name)) out.push({ rel: prefix + name, file: await entry.getFile() });
+      }
+    }
+    await walk(dir, "", 0);
+    setFromFiles(out);
+  }
+
+  /* حفظ المجلد المختار في المتصفح لفتحه تلقائياً في المرات القادمة */
+  const db = {
+    open() {
+      return new Promise((res, rej) => {
+        const r = indexedDB.open("kidstv", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("kv");
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+    },
+    async get(k) {
+      const d = await this.open();
+      return new Promise((res) => { const r = d.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
+    },
+    async set(k, v) {
+      const d = await this.open();
+      return new Promise((res) => { const t = d.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = res; t.onerror = res; });
+    }
+  };
+  async function pickFolder() {
+    if (window.showDirectoryPicker) {
+      try {
+        const dir = await window.showDirectoryPicker({ id: "kidstv-video", mode: "read" });
+        try { await db.set("dir", dir); } catch (e) {}
+        location.hash = "";
+        await loadFromHandle(dir);
+      } catch (e) { /* أُلغي الاختيار */ }
+    } else {
+      els.folderPick.click();
+    }
+  }
+  async function resume() {
+    try {
+      const dir = await db.get("dir");
+      if (dir && (await dir.requestPermission({ mode: "read" })) === "granted") return loadFromHandle(dir);
+    } catch (e) {}
+    pickFolder();
+  }
+
+  function showEmpty(canResume) {
+    els.empty.classList.remove("hidden");
+    els.resumeBox.classList.toggle("hidden", !canResume);
+    els.pickBox.classList.toggle("hidden", !!canResume);
   }
 
   function start() {
     thumbJobs.length = 0;
     if (!videos.length) {
-      els.empty.classList.remove("hidden");
-      els.grid.innerHTML = ""; els.chips.innerHTML = "";
+      showEmpty(false);
+      els.grid.innerHTML = ""; els.channels.innerHTML = "";
+      els.channels.classList.add("hidden"); els.channelHead.classList.add("hidden");
       return;
     }
     els.empty.classList.add("hidden");
-    renderChips();
+    els.channels.classList.remove("hidden");
+    renderChannels();
     renderGrid();
     route();
   }
@@ -176,16 +246,44 @@
   function esc(s) { return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
   /* ---------- الصفحة الرئيسية ---------- */
-  function renderChips() {
-    const folders = [...new Set(videos.map((v) => v.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
-    const chips = [["all", "🌟 الكل"], ["favs", "❤️ المفضلة"], ...folders.map((f) => [f, "📁 " + f])];
-    els.chips.innerHTML = chips.map(([k, label]) =>
-      `<button class="chip${filter === k ? " active" : ""}" data-k="${esc(k)}">${esc(label)}</button>`).join("");
+  function channelList() {
+    const map = new Map();
+    videos.forEach((v) => map.set(v.channel, (map.get(v.channel) || 0) + 1));
+    return [...map.entries()]
+      .sort((a, b) => (a[0] === ROOT_CHANNEL) - (b[0] === ROOT_CHANNEL) || a[0].localeCompare(b[0], "ar"))
+      .map(([name, count]) => ({ name, count }));
+  }
+  function avatarHTML(name, emoji) {
+    const h = hash(name), c = COLORS[h % COLORS.length];
+    const inner = logos[name] ? `<img src="${esc(logos[name])}" alt="">` : (emoji || EMOJIS[h % EMOJIS.length]);
+    return `<span class="ch-avatar" style="background:linear-gradient(135deg,${c[0]},${c[1]})">${inner}</span>`;
+  }
+  function renderChannels() {
+    const items = [
+      { k: "all", name: "الكل", icon: "🌟", count: videos.length },
+      { k: "favs", name: "المفضلة", icon: "❤️", count: videos.filter((v) => favs.has(v.key)).length },
+      ...channelList().map((c) => ({ k: "ch:" + c.name, name: c.name, count: c.count }))
+    ];
+    els.channels.innerHTML = items.map((it) => `
+      <button class="channel${filter === it.k ? " active" : ""}" data-k="${esc(it.k)}" title="${esc(it.name)}">
+        ${avatarHTML(it.k === "all" || it.k === "favs" ? "~" + it.k : it.name, it.icon)}
+        <span class="ch-name">${esc(it.name)}</span>
+        <span class="ch-count">${it.count} فيديو</span>
+      </button>`).join("");
+    // رأس القناة المختارة
+    if (filter.startsWith("ch:")) {
+      const name = filter.slice(3), n = videos.filter((v) => v.channel === name).length;
+      els.channelHead.innerHTML = `${avatarHTML(name)}<div><h2>${esc(name)}</h2><p>${n} فيديو</p></div>
+        <button class="btn btn-gold" id="btnChannelPlay">🎲 شغّل القناة</button>`;
+      els.channelHead.classList.remove("hidden");
+    } else {
+      els.channelHead.classList.add("hidden");
+    }
   }
   function visibleVideos() {
     const q = query.trim().toLowerCase();
     return videos.filter((v) =>
-      (filter === "all" || (filter === "favs" ? favs.has(v.key) : v.folder === filter)) &&
+      (filter === "all" || (filter === "favs" ? favs.has(v.key) : v.channel === filter.slice(3))) &&
       (!q || v.title.toLowerCase().includes(q) || v.folder.toLowerCase().includes(q)));
   }
   function renderGrid() {
@@ -325,12 +423,20 @@
     const c = e.target.closest(".mini");
     if (c) location.hash = "v=" + c.dataset.id;
   });
-  els.chips.addEventListener("click", (e) => {
-    const c = e.target.closest(".chip");
+  els.channels.addEventListener("click", (e) => {
+    const c = e.target.closest(".channel");
     if (!c) return;
     filter = c.dataset.k;
-    renderChips(); renderGrid();
+    if (currentId != null) location.hash = "";
+    renderChannels(); renderGrid();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   });
+  els.channelHead.addEventListener("click", (e) => {
+    if (e.target.closest("#btnChannelPlay")) els.btnRandom.click();
+  });
+  els.btnPick.addEventListener("click", pickFolder);
+  els.btnFolder.addEventListener("click", pickFolder);
+  els.btnResume.addEventListener("click", resume);
   els.search.addEventListener("input", () => {
     query = els.search.value;
     if (currentId != null) location.hash = "";
@@ -357,6 +463,7 @@
     if (!v) return;
     favs.has(v.key) ? favs.delete(v.key) : favs.add(v.key);
     store.set("favs", [...favs]);
+    renderChannels();
     updateButtons();
   });
   els.btnFull.addEventListener("click", () => {
@@ -379,6 +486,19 @@
   });
 
   /* ---------- البداية ---------- */
-  if (Array.isArray(window.VIDEOS)) loadFromList(window.VIDEOS);
-  else start();
+  (async function init() {
+    let dir = null;
+    try { dir = await db.get("dir"); } catch (e) {}
+    // 1) مجلد اختير من قبل ولا يزال مسموحاً: نقرأه مباشرة (دائماً محدّث)
+    if (dir) {
+      try {
+        if ((await dir.queryPermission({ mode: "read" })) === "granted") return await loadFromHandle(dir);
+      } catch (e) {}
+    }
+    // 2) القائمة التي كتبها Start-Kids-TV.bat
+    if (Array.isArray(window.VIDEOS) && window.VIDEOS.length) return loadFromList(window.VIDEOS, window.CHANNEL_LOGOS);
+    // 3) نحتاج ضغطة واحدة للسماح، أو اختيار المجلد أول مرة
+    videos = []; start();
+    showEmpty(!!dir);
+  })();
 })();

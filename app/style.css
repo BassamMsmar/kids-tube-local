@@ -58,10 +58,27 @@ body{
 
 /* التصنيفات */
 main{position:relative;z-index:1;padding:20px 24px 60px}
-.chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
-.chip{font:inherit;font-weight:700;font-size:18px;border:3px solid var(--sand);background:#fff;color:var(--ink);
-  border-radius:999px;padding:6px 18px;cursor:pointer}
-.chip.active{background:var(--green);color:#fff;border-color:var(--gold)}
+/* شريط القنوات */
+.channels{position:sticky;top:96px;z-index:15;display:flex;gap:18px;overflow-x:auto;padding:14px 24px 10px;
+  background:rgba(247,241,227,.94);backdrop-filter:blur(8px);border-bottom:2px solid var(--sand);scrollbar-width:thin}
+.channel{flex-shrink:0;width:96px;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;
+  cursor:pointer;font:inherit;color:var(--ink);padding:0}
+.ch-avatar{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:34px;color:#fff;
+  border:4px solid var(--card);box-shadow:0 0 0 3px var(--sand),0 6px 12px rgba(18,58,55,.15);overflow:hidden;transition:transform .15s,box-shadow .15s}
+.ch-avatar img{width:100%;height:100%;object-fit:cover}
+.channel:hover .ch-avatar{transform:scale(1.08)}
+.channel.active .ch-avatar{box-shadow:0 0 0 4px var(--gold),0 6px 14px rgba(18,58,55,.25);transform:scale(1.08)}
+.ch-name{font-size:15px;font-weight:700;line-height:1.2;text-align:center;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.channel.active .ch-name{color:var(--green)}
+.ch-count{font-size:12px;color:var(--muted);margin-top:-4px}
+.channel-head{display:flex;align-items:center;gap:18px;background:var(--card);border:3px solid var(--sand);border-radius:28px;
+  padding:16px 22px;margin-bottom:22px;box-shadow:var(--shadow)}
+.channel-head .ch-avatar{width:84px;height:84px;font-size:40px}
+.channel-head h2{margin:0;font-family:"Reem Kufi","Baloo Bhaijaan 2",sans-serif;font-size:32px}
+.channel-head p{margin:0;color:var(--muted);font-size:17px}
+.channel-head .btn{margin-inline-start:auto}
+.btn-icon{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.4);padding:8px 12px;font-size:22px}
+.hint{font-size:16px!important;color:var(--muted)}
 
 /* شبكة الفيديوهات */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:26px}
@@ -118,6 +135,9 @@ main{position:relative;z-index:1;padding:20px 24px 60px}
   .upnext{position:static;max-height:none}
 }
 @media (max-width:700px){
+  .channels{top:150px;padding-inline:16px;gap:12px}
+  .channel{width:78px} .ch-avatar{width:60px;height:60px;font-size:28px}
+  .channel-head h2{font-size:24px} .channel-head .btn{display:none}
   .topbar{flex-wrap:wrap;padding:10px 16px;gap:10px}
   .search{order:3;flex-basis:100%;max-width:none}
   .btn-random span{display:none}

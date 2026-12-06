@@ -23,23 +23,31 @@
     <span>🔍</span>
     <input id="search" type="search" placeholder="ابحث عن فيديو..." autocomplete="off">
   </div>
+  <button id="btnFolder" class="btn btn-icon" title="اختيار مجلد الفيديو">📁</button>
   <button id="btnRandom" class="btn btn-big btn-gold" title="شغّل فيديوهات عشوائية بلا توقف">🎲 <span>شغّل عشوائي</span></button>
 </header>
 
+<!-- شريط القنوات: كل مجلد داخل video قناة -->
+<nav id="channels" class="channels hidden" aria-label="القنوات"></nav>
+
 <!-- الصفحة الرئيسية -->
 <main id="home">
-  <nav id="chips" class="chips"></nav>
+  <div id="channelHead" class="channel-head hidden"></div>
   <section id="grid" class="grid"></section>
 
   <section id="empty" class="empty hidden">
     <div class="empty-emoji">🐻📂</div>
     <h2>لم أجد فيديوهات بعد!</h2>
-    <p>ضع الفيديوهات داخل مجلد <b>video</b> ثم شغّل الملف <b>Start-Kids-TV.bat</b>.</p>
-    <p>أو اختر مجلد الفيديو مباشرة من هنا:</p>
-    <label class="btn btn-big btn-gold">
-      📁 اختر مجلد الفيديو
-      <input id="folderPick" type="file" webkitdirectory directory multiple hidden>
-    </label>
+    <div id="resumeBox" class="hidden">
+      <p>اضغط الزر لفتح الفيديوهات:</p>
+      <button id="btnResume" class="btn btn-big btn-gold">▶️ افتح الفيديوهات</button>
+    </div>
+    <div id="pickBox">
+      <p>اختر مجلد <b>video</b> مرة واحدة فقط، وبعدها ستفتح الفيديوهات والقنوات تلقائياً كل مرة.</p>
+      <button id="btnPick" class="btn btn-big btn-gold">📁 اختر مجلد الفيديو</button>
+      <p class="hint">أو شغّل الملف <b>Start-Kids-TV.bat</b> لفتح كل شيء تلقائياً.</p>
+    </div>
+    <input id="folderPick" type="file" webkitdirectory directory multiple hidden>
   </section>
 </main>
 
